@@ -2,6 +2,7 @@
 layout(location = 0) in vec3 worldPosition;
 layout(location = 1) in vec3 worldNormal;
 layout(location = 2) in vec2 texCoord;
+layout(location = 3) in vec4 lightSpacePosition;
 layout(location = 0) out vec4 outColor;
 
 layout(set = 0, binding = 0) uniform SceneUBO {
@@ -12,6 +13,7 @@ layout(set = 0, binding = 0) uniform SceneUBO {
     vec4 dirColorIntensity;
     vec4 ambient;
     ivec4 counts;
+    mat4 lightViewProj;
 } scene;
 
 struct PointLight {
@@ -41,6 +43,7 @@ layout(set = 1, binding = 0) uniform ModelUBO {
 } objectData;
 
 layout(set = 1, binding = 1) uniform sampler2D diffuseTexture;
+layout(set = 1, binding = 2) uniform sampler2DShadow shadowMap;
 
 layout(push_constant) uniform SamplingSettings {
     float time;
@@ -95,8 +98,21 @@ vec3 sampleBaseTexture(vec2 uv) {
     return mix(firstSample, modulated * tint, clamp(sampling.blendFactor, 0.0, 1.0));
 }
 
+float sampleShadow() {
+    vec3 projected = lightSpacePosition.xyz / lightSpacePosition.w;
+    vec2 shadowUV = projected.xy * 0.5 + 0.5;
+    if (projected.z < 0.0 || projected.z > 1.0 ||
+        any(lessThan(shadowUV, vec2(0.0))) ||
+        any(greaterThan(shadowUV, vec2(1.0)))) {
+        return 1.0;
+    }
+    return texture(shadowMap, vec3(shadowUV, projected.z - 0.00005));
+}
+
 void main() {
-    vec3 textureColor = sampleBaseTexture(texCoord);
+    vec3 textureColor = objectData.material.y > 0.5
+        ? sampleBaseTexture(texCoord)
+        : vec3(1.0);
     vec3 baseColor = textureColor * objectData.albedo.rgb;
 
     vec3 N = normalize(worldNormal);
@@ -106,8 +122,9 @@ void main() {
 
     if (scene.counts.z != 0) {
         vec3 L = normalize(-scene.dirDirection.xyz);
+        float visibility = sampleShadow();
 
-        result += blinnPhong(
+        result += visibility * blinnPhong(
             N, V, L,
             scene.dirColorIntensity.rgb,
             scene.dirColorIntensity.w,

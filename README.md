@@ -54,13 +54,11 @@ cmake --build build-release --parallel # for release
 For `msvc-{debug|release}` builds output subdirectory is set to `Debug` or `Release` respectively.
 For other configurations output subdirectory is set to `vulkan-starter-app`.
 
-**Make sure your working directory is set to the project root!**
-Project root is where this README file resides. Otherwise, the
-code responsible for loading shaders or other resources from files will fail,
-because relative paths are used.
+The executable expects its working directory to be the build directory.
+The build copies textures there and compiles shaders to its `shaders` folder.
+Visual Studio is configured to use this working directory automatically.
 
 ### Compiling shaders
 
-`CMakeLists.txt` has a build recipe for compiling shader files
-along with an application. Look for a comment in this file to see
-how to compile your shaders.
+`CMakeLists.txt` compiles the shaders into the build directory alongside the
+application, so there is no need to copy compiled shader files manually.

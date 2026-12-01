@@ -124,7 +124,7 @@ if(GLSLC_FOUND)
 
     macro(compile_shader SHADER_FILE)
         set(SHADER_SOURCE
-            ${CMAKE_SOURCE_DIR}/shaders/${SHADER_FILE}
+            ${CMAKE_CURRENT_SOURCE_DIR}/shaders/${SHADER_FILE}
         )
 
         set(SHADER_BINARY
@@ -132,11 +132,13 @@ if(GLSLC_FOUND)
         )
 
         set(SHADER_BINARY_PATH
-            ${CMAKE_SOURCE_DIR}/shaders/${SHADER_BINARY}
+            ${CMAKE_CURRENT_BINARY_DIR}/shaders/${SHADER_BINARY}
         )
 
         add_custom_command(
             OUTPUT ${SHADER_BINARY_PATH}
+            COMMAND ${CMAKE_COMMAND} -E make_directory
+                    ${CMAKE_CURRENT_BINARY_DIR}/shaders
             COMMAND ${GLSLC_FOUND} ${SHADER_SOURCE}
                     -o ${SHADER_BINARY_PATH}
             DEPENDS ${SHADER_SOURCE}
@@ -149,6 +151,7 @@ if(GLSLC_FOUND)
 
     compile_shader(icosahedron.vert)
     compile_shader(icosahedron.frag)
+    compile_shader(shadow.vert)
 
     add_custom_target(shaders DEPENDS ${_SHADER_BINARIES})
     add_dependencies(${PROJECT_NAME} shaders)
@@ -156,6 +159,9 @@ else()
     message(WARNING "glslc not found: shaders will not be compiled")
 endif()
 
+file(COPY ${CMAKE_CURRENT_SOURCE_DIR}/textures
+     DESTINATION ${CMAKE_CURRENT_BINARY_DIR})
+
 set_property(TARGET ${PROJECT_NAME} PROPERTY
-    VS_DEBUGGER_WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+    VS_DEBUGGER_WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}"
 )
